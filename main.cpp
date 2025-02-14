@@ -63,15 +63,15 @@ int main() {
         pulse1=-encoder1.getPulses();
         pulse2=encoder2.getPulses();
         lcd.locate(0, 0);
-        lcd.printf("PWM1: %03.0f", 100 - voltage2 * 100);  
+        lcd.printf("PWM1: %03.0f", voltage2 * 100);  
         lcd.printf(" Speed1: %03.0f rpm", (float)pulse1 * 0.1953125);  
         lcd.locate(0, 15);
-        lcd.printf("PWM2: %03.0f", 100 - voltage1 * 100);  
+        lcd.printf("PWM2: %03.0f", voltage1 * 100);  
         lcd.printf(" Speed2: %03.0f rpm", (float)pulse2 * 0.1953125);  
 
 
-        motor1.setSpeed(100-voltage1*100);
-        motor2.setSpeed(100-voltage2*100);
+        motor1.setSpeed(voltage1*100);
+        motor2.setSpeed(voltage2*100);
         encoder1.reset();
         encoder2.reset();
         wait(0.3);    
