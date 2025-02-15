@@ -67,5 +67,5 @@ void Motor::updateHardware() {
     }
  
     // Update PWM duty cycle (convert percentage to 0-1 range)
-    pwmOut_.write((100 - speed_) / 100.0f);
+    pwmOut_.write((100-speed_) / 100.0f);
 }
