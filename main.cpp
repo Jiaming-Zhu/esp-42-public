@@ -1,30 +1,14 @@
-/*      _         _   _                    
-    / \  _   _| |_| |__   ___  _ __   _ 
-   / _ \| | | | __| '_ \ / _ \| '__| (_)
-  / ___ \ |_| | |_| | | | (_) | |     _ 
- /_/  _\_\__,_|\__|_| |_|\___/|_|    (_)
-     | (_) __ _ _ __ ___ (_)_ __   __ _ 
-  _  | | |/ _` | '_ ` _ \| | '_ \ / _` |
- | |_| | | (_| | | | | | | | | | | (_| |
-  \___/|_|\__,_|_| |_| |_|_|_| |_|\__, |
-                                  |___/ 
-
- */
-
 /*
  * Dual DC Motor Control System with FSM Implementation
  *
- * This program implements a three-state control system for two DC motors:
- * - STATE1: Direct PWM control using potentiometers
- * - STATE2: PID-based RPM control with potentiometer-set target speeds
- * - STATE3: Debug information display
- *
- * The system uses encoders for speed measurement and displays real-time
- * information on an LCD screen. States can be switched using a push button.
+ * This program controls two DC motors using potentiometers for speed control
+ * and implements a Finite State Machine (FSM) for different operating modes.
+ * The system uses encoders to measure motor speeds and displays information
+ * on an LCD screen.
  *
  * Hardware Components:
  * - 2x DC Motors with encoders
- * - 2x Potentiometers for control input
+ * - 2x Potentiometers for speed control
  * - LCD Display (C12832)
  * - Push button for state switching
  */
@@ -56,19 +40,10 @@
  PwmOut pwm1(D5); // PWM speed control - D5
  
  /* Finite State Machine (FSM) Implementation
-  * The system operates in three distinct states:
-  * STATE1: Direct PWM Control
-  *         - Potentiometers directly control motor PWM values (0-100%)
-  *         - No speed regulation, open-loop control
-  * 
-  * STATE2: PID Speed Control
-  *         - Potentiometers set target speeds in RPM
-  *         - PID controllers adjust PWM to maintain target speeds
-  *         - Closed-loop control with encoder feedback
-  * 
-  * STATE3: Debug Information
-  *         - Used for displaying debug data and system information
-  *         - Motors inactive in this state
+  * The system operates in two states that can be switched using a push button.
+  * STATE1: Normal operation - both motors controlled by respective
+  * potentiometers STATE2: Empty state - motors stopped (reserved for future
+  * functionality)
   */
  enum State {
    STATE1 = 0, // Original functionality
@@ -130,8 +105,8 @@
    enable = 1;
  
    // Potentiometer inputs for speed control
-   AnalogIn pot1(A0); // Controls Motor 1 speed
-   AnalogIn pot2(A1); // Controls Motor 2 speed
+   AnalogIn pot1(A0); // Controls Motor 2 speed
+   AnalogIn pot2(A1); // Controls Motor 1 speed
  
    // Initialize LCD display
    lcd.cls();
@@ -145,8 +120,8 @@
    int lastPulse1 = 0; // Last encoder 1 pulse count
    int lastPulse2 = 0; // Last encoder 2 pulse count
                        // Variables for PID control
-   float targetSpeed1 = 0.0f;
-   float targetSpeed2 = 0.0f;
+   int targetSpeed1 = 0;
+   int targetSpeed2 = 0;
  
    float dt = 0.03;
    float rpmFactor = 60 / (1024 * dt); // Convert pulse count to RPM
@@ -188,13 +163,10 @@
      // Save current pulse counts for next iteration
  
      switch (currentState) {
-     case STATE1: // Direct PWM Control
-       /* Direct PWM control mode:
-        * - Potentiometer values (0-1.0) mapped to PWM duty cycle (0-100%)
-        * - No speed regulation, pure open-loop control
-        * Display shows:
-        * - PWM duty cycle (0-100%)
-        * - Measured speed in RPM for both motors
+     case STATE1: // Normal operation state
+       /* Display motor information on LCD:
+        * Line 1: Motor 1 PWM duty cycle and calculated speed
+        * Line 2: Motor 2 PWM duty cycle and calculated speed
         */
        lcd.locate(0, 0);
        lcd.printf("PWM1: %03.0f", voltage1 * 100);
@@ -213,17 +185,13 @@
        motor2.setSpeed(voltage2 * 100);
        break;
  
-     case STATE2: // PID Speed Control
-       /* Closed-loop RPM control mode:
-        * - Potentiometer 1 sets target speed (0-100 RPM)
-        * - Potentiometer 2 sets target speed (0-500 RPM)
-        * - PID controllers automatically adjust PWM to reach target speeds
-        * - Encoder feedback used for speed measurement
-        * Display shows:
-        * - Target and current speeds
-        * - Error values and PWM outputs
+     case STATE2: // PID Control state
+       /* This state implements PID speed control for both motors
+        * - Potentiometers set target speeds (0-100 RPM)
+        * - PID controllers calculate PWM values to reach target speeds
+        * - Display shows target and actual speeds
         */
-       targetSpeed1 = voltage1 * 100.0f; // Scale to 0-100 RPM
+       targetSpeed1 = voltage1 * 500.0f; // Scale to 0-100 RPM
        targetSpeed2 = voltage2 * 500.0f;
  
        // Calculate PID outputs
@@ -240,19 +208,14 @@
  
        // Display Motor 1 information
        lcd.locate(0, 0);
-       lcd.printf("T1:%03.0f C1:%03.0f", targetSpeed1, currentSpeed1);
+       lcd.printf("T1:%d C1:%03.2f", targetSpeed1, currentSpeed1);
        lcd.locate(0, 10);
        lcd.printf("E1:%+05.1f pwm1:%03.0f", error, pwm1);
        lcd.locate(0,20);
        lcd.printf("pid=0.2*E1(%+03.1f)=%03.0f",error,0.2f*error);
        break;
  
-     case STATE3: // Debug Information Display
-       /* Debug state for system monitoring:
-        * - Displays system debug information
-        * - Used for troubleshooting and monitoring
-        * - Motors inactive in this state
-        */
+     case STATE3:
        lcd.locate(0, 0);
        lcd.printf("needScreenClear%d", needScreenClear);
        break;
