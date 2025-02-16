@@ -20,9 +20,9 @@
  
  // PID controller instances for both motors
  // Kp=0.5, Ki=0.1, Kd=0.05, with output limits 0-100 and minimum duty cycle 11
- PIDController pid1(0.1, 0, 0);
- PIDController pid2(0.1, 0, 0);
- 
+ PIDController pid1(0.06, 0.08, 0.0001);
+ PIDController pid2(0.06, 0.08, 0.0001);
+ Serial pc(USBTX, NC);
  /* Pin Definitions
   * The system uses various pins for motor control, LCD interface, and encoders.
   * Some pins serve multiple functions in the circuit.
@@ -57,6 +57,10 @@
  
  // Flag to track if screen needs clearing after error state
  volatile bool needScreenClear = false;
+ 
+ // Timer for state3 duration control
+ Timer state3Timer;
+ bool state3Started = false;
  
  // Push button for state switching
  InterruptIn fire(D4); // D4 pin used for state transition button
@@ -123,7 +127,7 @@
    int targetSpeed1 = 0;
    int targetSpeed2 = 0;
  
-   float dt = 0.03;
+   float dt = 0.05;
    float rpmFactor = 60 / (1024 * dt); // Convert pulse count to RPM
    float currentSpeed1 = 0;            // Current speed in RPM
    float currentSpeed2 = 0;
@@ -131,6 +135,10 @@
    float prevSpeed2 = 0;
    float pwm1 = 0.0f;
    float pwm2 = 0.0f;
+   float state2StartTime = 0;
+   float state2EndTime = 0;
+   Timer timer;
+   timer.start();
    /* Main Program Loop
     * Continuously reads sensors and updates outputs based on current state
     */
@@ -186,38 +194,65 @@
        break;
  
      case STATE2: // PID Control state
-       /* This state implements PID speed control for both motors
-        * - Potentiometers set target speeds (0-100 RPM)
-        * - PID controllers calculate PWM values to reach target speeds
-        * - Display shows target and actual speeds
-        */
+                  /* This state implements PID speed control for both motors
+                   * - Potentiometers set target speeds (0-100 RPM)
+                   * - PID controllers calculate PWM values to reach target speeds
+                   * - Display shows target and actual speeds
+                   */
+       float loopTime = state2EndTime - state2StartTime;
+       state2StartTime = timer.read();
+ 
        targetSpeed1 = voltage1 * 500.0f; // Scale to 0-100 RPM
        targetSpeed2 = voltage2 * 500.0f;
  
        // Calculate PID outputs
        pwm1 = pid1.compute(currentSpeed1 * 0.3 + prevSpeed1 * 0.7, targetSpeed1,
-                           dt);
-       float error = pid1.getError();
-       float dtValue = pid1.getDt();
+                           loopTime);
        pwm2 = pid2.compute(currentSpeed2 * 0.3 + prevSpeed2 * 0.7, targetSpeed2,
-                           dt);
+                           loopTime);
  
        // Apply PID outputs to motors
        motor1.setSpeed(pwm1);
        motor2.setSpeed(pwm2);
  
        // Display Motor 1 information
-       lcd.locate(0, 0);
+       /* lcd.locate(0, 0);
        lcd.printf("T1:%d C1:%03.2f", targetSpeed1, currentSpeed1);
        lcd.locate(0, 10);
-       lcd.printf("E1:%+05.1f pwm1:%03.0f", error, pwm1);
+       lcd.printf("T2:%d C2:%03.2f", targetSpeed2, currentSpeed2);
+       lcd.locate(0, 20);
+       lcd.printf("pwm1:%03.0f pwm2:%03.0f", pwm1, pwm2); */
+       pc.printf("T1:%d C1:%03.2f ", targetSpeed1, currentSpeed1);
+       pc.printf("loopTime: %f\n",loopTime);
+       /* lcd.printf("E1:%+05.1f pwm1:%03.0f", error, pwm1);
        lcd.locate(0,20);
-       lcd.printf("pid=0.2*E1(%+03.1f)=%03.0f",error,0.2f*error);
+       lcd.printf("pid=0.2*E1(%+03.1f)=%03.0f",error,0.2f*error); */
+       state2EndTime = timer.read();
        break;
  
      case STATE3:
+       if (!state3Started) {
+         state3Timer.reset();
+         state3Timer.start();
+         state3Started = true;
+       }
+ 
+       pwm1 = pid1.compute(currentSpeed1 * 0.3 + prevSpeed1 * 0.7, 100, dt);
+       pwm1 = pid1.compute(currentSpeed1 * 0.3 + prevSpeed1 * 0.7, 100, dt);
+       motor1.setSpeed(pwm1);
+       motor2.setSpeed(pwm2);
+ 
+       // Display remaining time
        lcd.locate(0, 0);
-       lcd.printf("needScreenClear%d", needScreenClear);
+       lcd.printf("Time: %.1fs", state3Timer.read());
+ 
+       // Check if 1.2 seconds have elapsed
+       if (state3Timer.read() >= 1.2f) {
+         currentState = STATE1;
+         state3Started = false;
+         state3Timer.stop();
+         needScreenClear = true;
+       }
        break;
      default: // Handle any unexpected states
        /* If we somehow enter an invalid state:
@@ -242,3 +277,4 @@
      wait(dt);
    }
  }
+ 
