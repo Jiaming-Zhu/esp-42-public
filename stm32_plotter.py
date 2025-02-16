@@ -30,7 +30,7 @@ ax.legend()
 def init():
     ax.set_xlim(0, MAX_POINTS)
     ax.set_ylim(0, 100)  # Initial y-range, will auto-adjust
-    return target_line, current_line
+    return []  # Return empty list since blit is False
 
 # Update animation function
 def update(frame):
@@ -40,6 +40,9 @@ def update(frame):
         try:
             # Read and decode serial data
             data = ser.readline().decode('utf-8').strip()
+            
+            # Print original message from STM32
+            print(f"STM32 Raw Data: {data}")
             
             # Parse data using regex
             match = re.search(r'T1:(\d+) C1:(\d+\.\d+)', data)
@@ -62,7 +65,11 @@ def update(frame):
                     ymin = min(min(target_speed), min(current_speed))
                     ymax = max(max(target_speed), max(current_speed))
                     margin = (ymax - ymin) * 0.1  # 10% margin
-                    ax.set_ylim(ymin - margin, ymax + margin)
+                    if margin == 0:  # If min and max are the same
+                        margin = ymax * 0.1 if ymax != 0 else 1  # Use 10% of value or 1 if value is 0
+                    new_ymin = ymin - margin
+                    new_ymax = ymax + margin
+                    ax.set_ylim(new_ymin, new_ymax)
                 
                 # Adjust x-axis limits for scrolling effect
                 if data_count >= MAX_POINTS:
@@ -71,7 +78,7 @@ def update(frame):
         except Exception as e:
             print(f"Error: {e}")
     
-    return target_line, current_line
+    return []  # Return empty list since blit is False
 
 # Create animation
 ani = animation.FuncAnimation(
@@ -79,7 +86,7 @@ ani = animation.FuncAnimation(
     update, 
     init_func=init,
     interval=50,  # Update every 50ms
-    blit=True
+    blit=False  # Disable blit to allow axis updates
 )
 
 # Show plot
