@@ -19,7 +19,7 @@
  #include "QEI.h"
  
  // PID controller instances for both motors
- // Kp=0.5, Ki=0.1, Kd=0.05, with output limits 0-100 and minimum duty cycle 11
+
  PIDController pid1(0.1, 0.06, 0.002);
  PIDController pid2(0.1, 0.06, 0.002);
  Serial pc(USBTX, NC);
