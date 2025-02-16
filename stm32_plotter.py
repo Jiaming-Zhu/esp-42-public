@@ -29,7 +29,7 @@ ax.legend()
 # Initialize plot
 def init():
     ax.set_xlim(0, MAX_POINTS)
-    ax.set_ylim(0, 100)  # Initial y-range, will auto-adjust
+    ax.set_ylim(0, 600)  # Fixed y-range
     return []  # Return empty list since blit is False
 
 # Update animation function
@@ -59,17 +59,6 @@ def update(frame):
                 # Update line data
                 target_line.set_data(list(time_points), list(target_speed))
                 current_line.set_data(list(time_points), list(current_speed))
-                
-                # Adjust y-axis limits if needed
-                if len(target_speed) > 0 and len(current_speed) > 0:
-                    ymin = min(min(target_speed), min(current_speed))
-                    ymax = max(max(target_speed), max(current_speed))
-                    margin = (ymax - ymin) * 0.1  # 10% margin
-                    if margin == 0:  # If min and max are the same
-                        margin = ymax * 0.1 if ymax != 0 else 1  # Use 10% of value or 1 if value is 0
-                    new_ymin = ymin - margin
-                    new_ymax = ymax + margin
-                    ax.set_ylim(new_ymin, new_ymax)
                 
                 # Adjust x-axis limits for scrolling effect
                 if data_count >= MAX_POINTS:
