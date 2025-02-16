@@ -20,8 +20,8 @@
  
  // PID controller instances for both motors
  // Kp=0.5, Ki=0.1, Kd=0.05, with output limits 0-100 and minimum duty cycle 11
- PIDController pid1(0.06, 0.08, 0.0001);
- PIDController pid2(0.06, 0.08, 0.0001);
+ PIDController pid1(0.1, 0.06, 0.002);
+ PIDController pid2(0.1, 0.06, 0.002);
  Serial pc(USBTX, NC);
  /* Pin Definitions
   * The system uses various pins for motor control, LCD interface, and encoders.
@@ -237,14 +237,13 @@
          state3Started = true;
        }
  
-       pwm1 = pid1.compute(currentSpeed1 * 0.3 + prevSpeed1 * 0.7, 100, dt);
-       pwm1 = pid1.compute(currentSpeed1 * 0.3 + prevSpeed1 * 0.7, 100, dt);
+       pwm1 = pid1.compute(currentSpeed1 * 0.3 + prevSpeed1 * 0.7, 50, dt);
+       pwm1 = pid1.compute(currentSpeed1 * 0.3 + prevSpeed1 * 0.7, 50, dt);
        motor1.setSpeed(pwm1);
        motor2.setSpeed(pwm2);
  
-       // Display remaining time
-       lcd.locate(0, 0);
-       lcd.printf("Time: %.1fs", state3Timer.read());
+       
+       pc.printf("Time: %.5fs", state3Timer.read());
  
        // Check if 1.2 seconds have elapsed
        if (state3Timer.read() >= 1.2f) {
