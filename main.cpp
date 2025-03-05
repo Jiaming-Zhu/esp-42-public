@@ -24,7 +24,7 @@
 PIDController speedPID1(0.09, 0.07, 0.001, -100.0f, 100.0f);
 PIDController speedPID2(0.09, 0.07, 0.001, -100.0f, 100.0f);
 
-// Serial pc(USBTX, NC);
+Serial pc(USBTX, NC);
 /* Pin Definitions
  * The system uses various pins for motor control, LCD interface, and encoders.
  * Some pins serve multiple functions in the circuit.
@@ -81,10 +81,18 @@ InterruptIn fire(D4); // D4 pin used for state transition button
  */
 
 // Enable pin shared by both motors
-DigitalOut enable(D12);
+DigitalOut enable(PC_9);
+DigitalOut sensorEnable(PC_6);
 C12832 lcd(D11, D13, D12, D7, D10);
 QEI encoder2(PB_14, PB_13, NC, 256, QEI::X4_ENCODING);
-QEI encoder1(PA_15, PB_1, NC, 256, QEI::X4_ENCODING);
+QEI encoder1(PA_15, PC_8, NC, 256, QEI::X4_ENCODING);
+
+AnalogIn sensor1(PC_3);
+AnalogIn sensor2(PC_2);
+AnalogIn sensor3(PC_0);
+AnalogIn sensor4(PC_4);
+AnalogIn sensor5(PC_5);
+AnalogIn sensor6(PB_1);
 
 /* Interrupt Service Routine (ISR) for state transitions
  * This function is called whenever the fire button is pressed (rising edge)
@@ -119,6 +127,7 @@ int main() {
   motor2.setSpeed(0);
   wait(0.5);
   enable = 1;
+  sensorEnable = 1;
 
   // Potentiometer inputs for speed control
   AnalogIn pot1(A0); // Controls Motor 2 speed
@@ -139,7 +148,8 @@ int main() {
 
   float dt = 0.05;
   float rpmFactor = 60 / (1024 * dt); // Convert pulse count to RPM
-  float currentSpeed1 = 0;            // Current speed in RPM
+  float mpsFactor = (3.14159274101257324219 * 0.08) / 60; // Convert RPM to m/s
+  float currentSpeed1 = 0; // Current speed in RPM
   float currentSpeed2 = 0;
   float prevSpeed1 = 0;
   float prevSpeed2 = 0;
@@ -175,63 +185,44 @@ int main() {
     prevSpeed2 = currentSpeed2;
 
     // Calculate speeds based on pulse count differences
-    currentSpeed1 = pulse1 * rpmFactor; // Current speed in RPM
-    currentSpeed2 = pulse2 * rpmFactor;
+    currentSpeed1 = pulse1 * rpmFactor*mpsFactor; // Current speed in m/s
+    currentSpeed2 = pulse2 * rpmFactor*mpsFactor;
 
     // Save current pulse counts for next iteration
 
     switch (currentState) {
-    case STATE1: // Normal operation state
-                 /* Display motor information on LCD:
-                  * Line 1: Motor 1 PWM duty cycle and calculated speed
-                  * Line 2: Motor 2 PWM duty cycle and calculated speed
-                  */
+    case STATE1: { // Normal operation state
+                   /* Display motor information on LCD:
+                    * Line 1: Motor 1 PWM duty cycle and calculated speed
+                    * Line 2: Motor 2 PWM duty cycle and calculated speed
+                    */
       lcd.locate(0, 0);
-      lcd.printf("PWM1: %03.0f", voltage1 * 100);
-      lcd.printf(" Speed1: %03.0f rpm\t", currentSpeed1);
+      lcd.printf("PWM1:%03.0f", voltage1 * 100);
+      lcd.printf(" Speed1:%01.3f mps\t", currentSpeed1);
       lcd.locate(0, 10);
-      lcd.printf("PWM2: %03.0f", voltage2 * 100);
-      lcd.printf(" Speed2: %03.0f rpm\n", currentSpeed2);
-
-      // lcd.locate(0,25);
-      // lcd.printf("%d",pulse1-lastPulse1);
+      lcd.printf("PWM2:%03.0f", voltage2 * 100);
+      lcd.printf(" Speed2:%01.3f mps\n", currentSpeed2);
 
       motor1.setSpeed(voltage1 * 100);
       motor2.setSpeed(voltage2 * 100);
       break;
+    }
 
-    case STATE3: { // PID Control state
-                   /* This state implements PID speed control for both motors
-                    * - Potentiometers set target speeds (0-100 RPM)
-                    * - PID controllers calculate PWM values to reach target speeds
-                    * - Display shows target and actual speeds
-                    */
-      float loopTime = state2EndTime - state2StartTime;
-      state2StartTime = timer.read();
-
-      targetSpeed1 = voltage1 * 500.0f; // Scale to 0-500 RPM
-      targetSpeed2 = voltage2 * 500.0f;
-
-      // Calculate PID outputs
-      pwm1 = speedPID1.compute(currentSpeed1 * 0.3 + prevSpeed1 * 0.7,
-                               targetSpeed1, loopTime);
-      pwm2 = speedPID2.compute(currentSpeed2 * 0.3 + prevSpeed2 * 0.7,
-                               targetSpeed2, loopTime);
-
-      // Apply PID outputs to motors
-      motor1.setSpeed(pwm1);
-      motor2.setSpeed(pwm2);
-
+    case STATE2: {
       lcd.locate(0, 0);
-      lcd.printf("T1:%d C1:%03.2f ", targetSpeed2, currentSpeed2);
-      lcd.printf("loopTime: %f", loopTime);
-      lcd.printf("pwm2: %03.0f\n", pwm2);
+      lcd.printf("1:%.2f ", sensor1.read());
+      lcd.printf("2:%.2f ", sensor2.read());
+      lcd.printf("3:%.2f ",
+                 sensor3.read() / 0.4 > 1 ? 1 : sensor3.read() / 0.4);
+      lcd.locate(0, 10);
+      lcd.printf("4:%.2f ", sensor4.read());
+      lcd.printf("5:%.2f ", sensor5.read());
+      lcd.printf("6:%.2f ", sensor6.read());
 
-      state2EndTime = timer.read();
       break;
     }
-    
-    case STATE2: {
+
+    case STATE3: {
       // Print state indication (for debugging)
 
       // Basic constant definitions
@@ -302,12 +293,18 @@ int main() {
         // This step is moving forward
         // Set desired travel speed (e.g., 50 RPM), same for both wheels (both
         // forward)
-        targetSpeed1 = 50.0f;
-        targetSpeed2 = 50.0f;
+        // targetSpeed1 = 50.0f;
+        // targetSpeed2 = 50.0f;
 
         // --- Calculate PWM using PID ---
-        float pwm1 = speedPID1.compute(currentSpeed1, targetSpeed1, dt);
-        float pwm2 = speedPID2.compute(currentSpeed2, targetSpeed2, dt);
+        float pwm1 = 24;
+        float pwm2 = 25;
+
+        /* float pwm1 =
+        speedPID1.compute(0.3*currentSpeed1+0.7*prevSpeed1,targetSpeed1,dt);
+
+        float pwm2 =
+        speedPID1.compute(0.3*currentSpeed2+0.7*prevSpeed2,targetSpeed2,dt);  */
 
         // Send to motors
         motor1.setSpeed(pwm1); // motor1.setSpeed() automatically handles
@@ -357,12 +354,12 @@ int main() {
 
         if (!turnLeft) {
           // turn right
-          targetSpeed1 = -50.0f;
-          targetSpeed2 = +50.0f;
+          targetSpeed1 = -30.0f;
+          targetSpeed2 = +30.0f;
         } else {
           // turn left
-          targetSpeed1 = +50.0f;
-          targetSpeed2 = -50.0f;
+          targetSpeed1 = +30.0f;
+          targetSpeed2 = -30.0f;
         }
 
         // PID
@@ -374,18 +371,28 @@ int main() {
 
         // if there is enough pulses
         {
-          int avgPulses =
-              (abs(cumulative_pulses_q1) + abs(cumulative_pulses_q2)) / 2;
-          if (avgPulses >= pulsesNeeded) {
-            subState = S4_TURN_STOP;
-            // Clear cumulative pulses
-            cumulative_pulses_q1 = 0;
-            cumulative_pulses_q2 = 0;
+          /* int avgPulses =
+              (abs(cumulative_pulses_q1) + abs(cumulative_pulses_q2)) / 2; */
+          if (!isLeftTurns) {
+            if (abs(cumulative_pulses_q1) >= pulsesNeeded - 80 &&
+                abs(cumulative_pulses_q2) >= pulsesNeeded) {
+              subState = S4_TURN_STOP;
+              // Clear cumulative pulses
+              cumulative_pulses_q1 = 0;
+              cumulative_pulses_q2 = 0;
+            }
+          } else {
+            if (abs(cumulative_pulses_q1) >= pulsesNeeded &&
+                abs(cumulative_pulses_q2) >= pulsesNeeded - 80) {
+              subState = S4_TURN_STOP;
+              // Clear cumulative pulses
+              cumulative_pulses_q1 = 0;
+              cumulative_pulses_q2 = 0;
+            }
           }
+          break;
         }
-        break;
       }
-
       // stop
       case S4_TURN_STOP: {
         motor1.setSpeed(0);
