@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>红外传感器可视化演示</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .demo-controls {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        
+        .demo-controls h2 {
+            margin-top: 0;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .control-group input[type="range"] {
+            width: 100%;
+        }
+        
+        .control-group .value-display {
+            margin-top: 5px;
+            font-family: monospace;
+        }
+        
+        button {
+            padding: 8px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 data-i18n="demoTitle">红外传感器可视化演示</h1>
+        
+        <div class="demo-controls">
+            <h2 data-i18n="demoControls">演示控制</h2>
+            
+            <div class="control-group">
+                <label for="line-position" data-i18n="linePositionControl">白线位置 (0-5):</label>
+                <input type="range" id="line-position" min="0" max="5" step="0.01" value="2.5">
+                <div class="value-display"><span data-i18n="positionLabel">位置</span>: <span id="line-position-value">2.50</span></div>
+            </div>
+            
+            <div class="control-group">
+                <label data-i18n="sensorReadingsControl">传感器读数:</label>
+                <div class="sensor-sliders">
+                    <div>
+                        <label for="sensor-0"><span data-i18n="sensorLabel">传感器</span> 1:</label>
+                        <input type="range" id="sensor-0" min="0" max="1" step="0.01" value="0.2">
+                        <span id="sensor-0-value">0.20</span>
+                    </div>
+                    <div>
+                        <label for="sensor-1"><span data-i18n="sensorLabel">传感器</span> 2:</label>
+                        <input type="range" id="sensor-1" min="0" max="1" step="0.01" value="0.4">
+                        <span id="sensor-1-value">0.40</span>
+                    </div>
+                    <div>
+                        <label for="sensor-2"><span data-i18n="sensorLabel">传感器</span> 3:</label>
+                        <input type="range" id="sensor-2" min="0" max="1" step="0.01" value="0.7">
+                        <span id="sensor-2-value">0.70</span>
+                    </div>
+                    <div>
+                        <label for="sensor-3"><span data-i18n="sensorLabel">传感器</span> 4:</label>
+                        <input type="range" id="sensor-3" min="0" max="1" step="0.01" value="0.6">
+                        <span id="sensor-3-value">0.60</span>
+                    </div>
+                    <div>
+                        <label for="sensor-4"><span data-i18n="sensorLabel">传感器</span> 5:</label>
+                        <input type="range" id="sensor-4" min="0" max="1" step="0.01" value="0.3">
+                        <span id="sensor-4-value">0.30</span>
+                    </div>
+                    <div>
+                        <label for="sensor-5"><span data-i18n="sensorLabel">传感器</span> 6:</label>
+                        <input type="range" id="sensor-5" min="0" max="1" step="0.01" value="0.1">
+                        <span id="sensor-5-value">0.10</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <button id="start-animation" data-i18n="startAnimation">开始动画</button>
+                <button id="stop-animation" data-i18n="stopAnimation">停止动画</button>
+                <button id="reset-values" data-i18n="resetValues">重置值</button>
+            </div>
+        </div>
+        
+        <div class="visualization-panel">
+            <h2 data-i18n="visualizationTitle">传感器数据可视化</h2>
+            <div class="canvas-container">
+                <canvas id="sensor-canvas" width="800" height="600"></canvas>
+            </div>
+            <div class="data-display">
+                <h3 data-i18n="sensorReadingsTitle">传感器读数</h3>
+                <div class="sensor-readings">
+                    <div class="sensor-reading" id="sensor-reading-0">传感器 1: 0.20</div>
+                    <div class="sensor-reading" id="sensor-reading-1">传感器 2: 0.40</div>
+                    <div class="sensor-reading" id="sensor-reading-2">传感器 3: 0.70</div>
+                    <div class="sensor-reading" id="sensor-reading-3">传感器 4: 0.60</div>
+                    <div class="sensor-reading" id="sensor-reading-4">传感器 5: 0.30</div>
+                    <div class="sensor-reading" id="sensor-reading-5">传感器 6: 0.10</div>
+                </div>
+                <div class="line-position" id="line-position-display">
+                    白线位置: 2.50
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/visualization.js"></script>
+    <script>
+        // Initialize the visualization when the window loads
+        window.addEventListener('load', () => {
+            // Create the visualization
+            sensorVisualization = new SensorVisualization('sensor-canvas');
+            
+            // Set initial data
+            updateVisualization();
+            
+            // Set up event listeners for sliders
+            document.getElementById('line-position').addEventListener('input', function() {
+                document.getElementById('line-position-value').textContent = parseFloat(this.value).toFixed(2);
+                updateVisualization();
+            });
+            
+            for (let i = 0; i < 6; i++) {
+                document.getElementById(`sensor-${i}`).addEventListener('input', function() {
+                    document.getElementById(`sensor-${i}-value`).textContent = parseFloat(this.value).toFixed(2);
+                    updateVisualization();
+                });
+            }
+            
+            // Animation controls
+            let animationId = null;
+            let animationTime = 0;
+            const animationDuration = 10; // seconds
+            
+            document.getElementById('start-animation').addEventListener('click', function() {
+                if (animationId === null) {
+                    animationTime = 0;
+                    const startTime = Date.now();
+                    
+                    animationId = setInterval(() => {
+                        const elapsed = (Date.now() - startTime) / 1000;
+                        animationTime = elapsed % animationDuration;
+                        
+                        // Calculate line position (oscillates between 0 and 5)
+                        const cyclePosition = animationTime / animationDuration;
+                        let linePosition;
+                        
+                        if (cyclePosition < 0.5) {
+                            // Moving right
+                            linePosition = cyclePosition * 2 * 5;
+                        } else {
+                            // Moving left
+                            linePosition = 5 - (cyclePosition - 0.5) * 2 * 5;
+                        }
+                        
+                        // Update line position slider
+                        const linePositionSlider = document.getElementById('line-position');
+                        linePositionSlider.value = linePosition;
+                        document.getElementById('line-position-value').textContent = linePosition.toFixed(2);
+                        
+                        // Calculate sensor readings based on line position
+                        for (let i = 0; i < 6; i++) {
+                            // Distance from sensor to line center
+                            const distance = Math.abs(i - linePosition);
+                            
+                            // If the sensor is within 1 unit of the line, it will have a reading
+                            let reading;
+                            if (distance < 1) {
+                                // Full reading when centered, decreasing as it moves away
+                                reading = 1.0 - distance * 0.8;
+                            } else {
+                                // Small reading for background
+                                reading = 0.05;
+                            }
+                            
+                            // Update sensor slider
+                            const sensorSlider = document.getElementById(`sensor-${i}`);
+                            sensorSlider.value = reading;
+                            document.getElementById(`sensor-${i}-value`).textContent = reading.toFixed(2);
+                        }
+                        
+                        // Update visualization
+                        updateVisualization();
+                    }, 50);
+                }
+            });
+            
+            document.getElementById('stop-animation').addEventListener('click', function() {
+                if (animationId !== null) {
+                    clearInterval(animationId);
+                    animationId = null;
+                }
+            });
+            
+            document.getElementById('reset-values').addEventListener('click', function() {
+                // Stop animation if running
+                if (animationId !== null) {
+                    clearInterval(animationId);
+                    animationId = null;
+                }
+                
+                // Reset line position
+                document.getElementById('line-position').value = 2.5;
+                document.getElementById('line-position-value').textContent = '2.50';
+                
+                // Reset sensor readings
+                const defaultValues = [0.2, 0.4, 0.7, 0.6, 0.3, 0.1];
+                for (let i = 0; i < 6; i++) {
+                    document.getElementById(`sensor-${i}`).value = defaultValues[i];
+                    document.getElementById(`sensor-${i}-value`).textContent = defaultValues[i].toFixed(2);
+                }
+                
+                // Update visualization
+                updateVisualization();
+            });
+        });
+        
+        // Update the visualization with current slider values
+        function updateVisualization() {
+            // Get line position
+            const linePosition = parseFloat(document.getElementById('line-position').value);
+            
+            // Get sensor readings
+            const sensorData = [];
+            for (let i = 0; i < 6; i++) {
+                sensorData.push(parseFloat(document.getElementById(`sensor-${i}`).value));
+            }
+            
+            // Update visualization
+            sensorVisualization.updateData({
+                sensors: sensorData,
+                linePosition: linePosition
+            });
+            
+            // Update text display
+            const currentLanguage = window.i18n ? window.i18n.getCurrentLanguage() : 'zh';
+            const sensorLabel = window.i18n ? window.i18n.translate('sensorLabel') : '传感器';
+            const linePositionLabel = window.i18n ? window.i18n.translate('linePositionLabel') : '白线位置';
+            
+            for (let i = 0; i < 6; i++) {
+                document.getElementById(`sensor-reading-${i}`).textContent = `${sensorLabel} ${i + 1}: ${sensorData[i].toFixed(2)}`;
+            }
+            document.getElementById('line-position-display').textContent = `${linePositionLabel}: ${linePosition.toFixed(2)}`;
+        }
+    </script>
+</body>
+</html>

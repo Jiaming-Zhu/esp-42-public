@@ -93,7 +93,7 @@ AnalogIn sensor3(PC_0);
 AnalogIn sensor4(PC_4);
 AnalogIn sensor5(PC_5);
 AnalogIn sensor6(PB_1);
-
+AnalogIn* sensors[] = { &sensor1, &sensor2, &sensor3, &sensor4, &sensor5, &sensor6 };
 /* Interrupt Service Routine (ISR) for state transitions
  * This function is called whenever the fire button is pressed (rising edge)
  * It cycles through the available states using modulo arithmetic
@@ -209,6 +209,8 @@ int main() {
     }
 
     case STATE2: {
+      float weighted_avg=0;
+
       lcd.locate(0, 0);
       lcd.printf("1:%.2f ", sensor1.read());
       lcd.printf("2:%.2f ", sensor2.read());
@@ -218,6 +220,7 @@ int main() {
       lcd.printf("4:%.2f ", sensor4.read());
       lcd.printf("5:%.2f ", sensor5.read());
       lcd.printf("6:%.2f ", sensor6.read());
+      lcd.printf("Line: %.2f",)
 
       break;
     }

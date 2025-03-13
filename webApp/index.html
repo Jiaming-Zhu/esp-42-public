@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>红外传感器可视化</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1 data-i18n="appTitle">红外传感器可视化</h1>
+        
+        <div class="connection-panel">
+            <h2 data-i18n="serialConnection">串口连接</h2>
+            <div class="form-group">
+                <label for="port-selector" data-i18n="portLabel">COM 端口:</label>
+                <select id="port-selector" disabled>
+                    <option value="" data-i18n="portPlaceholder">请选择端口</option>
+                </select>
+                <button id="refresh-ports" data-i18n="refreshButton">刷新端口</button>
+            </div>
+            <div class="form-group">
+                <label for="baud-rate" data-i18n="baudRateLabel">波特率:</label>
+                <input type="number" id="baud-rate" value="9600" min="1200" max="115200">
+            </div>
+            <div class="form-group">
+                <button id="connect-button" data-i18n="connectButton">连接</button>
+                <button id="disconnect-button" disabled data-i18n="disconnectButton">断开连接</button>
+            </div>
+            <div id="connection-status" data-i18n="notConnected">未连接</div>
+        </div>
+        
+        <div class="visualization-panel">
+            <h2 data-i18n="visualizationTitle">传感器数据可视化</h2>
+            <div class="canvas-container">
+                <canvas id="sensor-canvas" width="800" height="600"></canvas>
+            </div>
+            <div class="data-display">
+                <h3 data-i18n="sensorReadingsTitle">传感器读数</h3>
+                <div class="sensor-readings">
+                    <div class="sensor-reading" id="sensor-0">传感器 1: 0.00</div>
+                    <div class="sensor-reading" id="sensor-1">传感器 2: 0.00</div>
+                    <div class="sensor-reading" id="sensor-2">传感器 3: 0.00</div>
+                    <div class="sensor-reading" id="sensor-3">传感器 4: 0.00</div>
+                    <div class="sensor-reading" id="sensor-4">传感器 5: 0.00</div>
+                    <div class="sensor-reading" id="sensor-5">传感器 6: 0.00</div>
+                </div>
+                <div class="line-position" id="line-position">
+                    白线位置: 0.00
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/serial.js"></script>
+    <script src="js/visualization.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
