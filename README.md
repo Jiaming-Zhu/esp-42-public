@@ -6,11 +6,16 @@ ESP-42 is an advanced line-following robot platform built on the STM32 microcont
 
 ## Demonstrations
 
-- **Speed Control Demonstration**:
-  ![Speed Control Demo](asset/speedControl.gif)
-  
-- **Steering Mechanism Demonstration**:
-  ![Steering Demo](asset/steering.gif)
+<div style="display: flex; justify-content: space-between;">
+  <div style="flex: 1; margin-right: 10px;">
+    <strong>Speed Control</strong><br>
+    <img src="asset/speedControl.gif" width="320" alt="Speed Control Demo">
+  </div>
+  <div style="flex: 1; margin-left: 10px;">
+    <strong>Steering Mechanism</strong><br>
+    <img src="asset/steering.gif" width="320" alt="Steering Demo">
+  </div>
+</div>
 
 ## Key Features
 
