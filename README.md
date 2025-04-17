@@ -49,6 +49,12 @@ ESP-42 is an advanced line-following robot platform built on the STM32 microcont
 - **Low-Pass Filtering**: Applied to encoder readings for smoother speed measurements
 
 ### Web Visualization Application
+
+<div align="center">
+  <img src="asset/SensorDataVisual.png" width="640" alt="Web Visualization Interface">
+  <p><em>Web-based sensor data visualization interface</em></p>
+</div>
+
 - **Real-Time Data Display**: Graphical representation of sensor readings and line position
 - **Serial Communication**: Web Serial API for microcontroller connectivity
 - **Responsive Interface**: Canvas-based visualization with intuitive controls
