@@ -4,10 +4,13 @@
 
 ESP-42 is an advanced line-following robot platform built on the STM32 microcontroller architecture. The system combines precise motor control, PID-based navigation, infrared line detection, and real-time data visualization to create a versatile robotics platform suitable for education and experimentation.
 
-## Demonstration Videos
+## Demonstrations
 
-- [Speed Control Demo](asset/speedControl.mp4) - Demonstration of the robot's speed control system
-- [Steering Demo](asset/steering.MOV) - Demonstration of the robot's steering mechanism
+- **Speed Control Demonstration**:
+  ![Speed Control Demo](asset/speedControl.gif)
+  
+- **Steering Mechanism Demonstration**:
+  ![Steering Demo](asset/steering.gif)
 
 ## Key Features
 
