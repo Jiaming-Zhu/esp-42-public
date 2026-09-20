@@ -6,3 +6,6 @@ compile_commands.json
 mbed
 C12832
 QEI
+__pycache__/
+*.pyc
+tests/.build/

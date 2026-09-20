@@ -14,7 +14,7 @@ const translations = {
         // Connection panel
         'serialConnection': '串口连接',
         'portLabel': 'COM 端口:',
-        'portPlaceholder': '请选择端口',
+        'portPlaceholder': '选择新端口…',
         'baudRateLabel': '波特率:',
         'connectButton': '连接',
         'disconnectButton': '断开连接',
@@ -27,6 +27,7 @@ const translations = {
         'sensorReadingsTitle': '传感器读数',
         'sensorLabel': '传感器',
         'linePositionLabel': '白线位置',
+        'lineLost': '未检测到线',
         'topAreaTitle': '白线位置可视化',
         'bottomAreaTitle': '传感器读数柱状图',
         
@@ -58,7 +59,7 @@ const translations = {
         // Connection panel
         'serialConnection': 'Serial Connection',
         'portLabel': 'COM Port:',
-        'portPlaceholder': 'Select a port',
+        'portPlaceholder': 'Choose a new port…',
         'baudRateLabel': 'Baud Rate:',
         'connectButton': 'Connect',
         'disconnectButton': 'Disconnect',
@@ -71,6 +72,7 @@ const translations = {
         'sensorReadingsTitle': 'Sensor Readings',
         'sensorLabel': 'Sensor',
         'linePositionLabel': 'Line Position',
+        'lineLost': 'Line not detected',
         'topAreaTitle': 'Line Position Visualization',
         'bottomAreaTitle': 'Sensor Readings Chart',
         
@@ -159,12 +161,13 @@ function applyTranslations() {
     }
     
     // Update visualization if it exists
-    if (window.sensorVisualization) {
-        window.sensorVisualization.draw();
+    if (typeof sensorVisualization !== 'undefined' && sensorVisualization) {
+        sensorVisualization.draw();
     }
     
     // Update sensor readings and line position display
     updateDisplayTexts();
+    window.dispatchEvent(new Event('languagechange'));
 }
 
 // Update sensor readings and line position display with current language

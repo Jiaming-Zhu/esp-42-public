@@ -42,7 +42,8 @@ class SensorVisualization {
         
         // Data
         this.sensorData = [0, 0, 0, 0, 0, 0];
-        this.linePosition = 0;
+        this.linePosition = 2.5;
+        this.lineDetected = null;
         
         // Calculate scale factor (pixels per mm)
         this.calculateScaleFactor();
@@ -62,10 +63,13 @@ class SensorVisualization {
      */
     calculateScaleFactor() {
         // Total width of all sensors and spaces between them
-        const totalPhysicalWidth = (this.sensorWidth * 6) + (this.sensorSpacing * 5);
+        const totalPhysicalWidth = this.sensorWidth + this.sensorSpacing * 5;
         
         // Calculate scale factor (pixels per mm)
-        this.scaleFactor = (this.canvas.width * 0.8) / totalPhysicalWidth;
+        this.scaleFactor = Math.min(
+            (this.canvas.width * 0.8) / totalPhysicalWidth,
+            (this.sensorAreaHeight - 25) / this.sensorHeight
+        );
         
         // Calculate positions for sensors and bars
         this.calculatePositions();
@@ -99,8 +103,8 @@ class SensorVisualization {
             });
             
             // Sensor position (in top area, vertically oriented)
-            const sensorX = this.startX + (i * (this.barWidth + this.barSpacing)) + 
-                           (this.barWidth - (this.sensorWidth * this.scaleFactor)) / 2;
+            const sensorX = this.canvas.width / 2 + (i - 2.5) * this.sensorSpacing * this.scaleFactor -
+                            this.sensorWidth * this.scaleFactor / 2;
             const sensorY = this.topAreaY + this.topAreaHeight - this.sensorAreaHeight;
             
             this.sensorPositions.push({
@@ -119,6 +123,13 @@ class SensorVisualization {
     updateData(data) {
         this.sensorData = data.sensors;
         this.linePosition = data.linePosition;
+        this.lineDetected = data.lineDetected;
+        this.draw();
+    }
+
+    clearData() {
+        this.sensorData = [0, 0, 0, 0, 0, 0];
+        this.lineDetected = null;
         this.draw();
     }
     
@@ -276,8 +287,9 @@ class SensorVisualization {
      * Draw white line in the top area
      */
     drawWhiteLine() {
+        if (this.lineDetected !== true) return;
         // Calculate line position based on weighted average
-        // linePosition is between 0 and 6 (representing position between sensors)
+        // linePosition is between 0 and 5, matching the firmware sensor indices.
         
         // Convert to pixel position
         let lineX;
@@ -361,7 +373,7 @@ class SensorVisualization {
         this.ctx.font = 'bold 14px Arial';
         this.ctx.textAlign = 'center';
         this.ctx.fillText(
-            `${linePositionLabel}: ${this.linePosition.toFixed(2)}`,
+            `${linePositionLabel}: ${this.lineDetected === null ? '--' : this.lineDetected ? this.linePosition.toFixed(2) : getTranslation('lineLost', '未检测到线')}`,
             this.canvas.width / 2,
             45
         );

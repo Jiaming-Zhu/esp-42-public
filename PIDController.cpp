@@ -1,75 +1,53 @@
-/*
- * PID Controller Implementation
- *
- * This file contains the implementation of the PID controller class methods
- * for precise motor speed control.
- */
+#include "PIDController.hpp"
+#include <algorithm>
+#include <cmath>
 
- #include "PIDController.hpp"
+PIDController::PIDController(float kp, float ki, float kd, float minimum, float maximum)
+    : kp_(kp), ki_(ki), kd_(kd), minimum_(minimum), maximum_(maximum) {
+    reset();
+}
 
- PIDController::PIDController(float kp, float ki, float kd, float outputMin,
-                              float outputMax)
-     : _kp(kp), _ki(ki), _kd(kd), _outputMin(outputMin), _outputMax(outputMax),
-       _integral(0.0f), _previousError(0.0f), _currentError(0.0f), _dt(0.0f),
-       output(0) {}
- 
- void PIDController::reset() {
-   _integral = 0.0f;
-   _previousError = 0.0f;
-   _currentError = 0.0f;
-   _dt = 0.0f;
-   output = 0;
- }
- 
- float PIDController::compute(float currentValue, float setpoint, float dt) {
-   _dt = dt;
-   // Calculate error
-   _currentError = setpoint - currentValue;
- 
-   // Proportional term
-   float P = _kp * _currentError;
- 
-   // Integral term with anti-windup
-   _integral += _currentError * _dt;
-   float I = _ki * _integral;
- 
-   // Anti-windup: Limit integral term to prevent excessive accumulation
-   if (fabs(_ki) > 0.00001f) { // Avoid division by zero
-     float maxIntegral = (_outputMax - P) / _ki;
-     float minIntegral = (_outputMin - P) / _ki;
- 
-     if (_integral > maxIntegral) {
-       _integral = maxIntegral;
-       I = _ki * _integral;
-     } else if (_integral < minIntegral) {
-       _integral = minIntegral;
-       I = _ki * _integral;
-     }
-   }
- 
-   // Derivative term
-   float derivative = (_currentError - _previousError) / _dt;
-   float D = _kd * derivative;
- 
-   // Save error for next iteration
-   _previousError = _currentError;
- 
-   // Calculate total output
-   output = P + I + D;
- 
-   // Clamp output to limits
-   if (output > _outputMax) {
-     output = _outputMax;
-   } else if (output < _outputMin) {
-     output = _outputMin;
-   }
- 
-   return output;
- }
- 
- void PIDController::setGains(float kp, float ki, float kd) {
-   _kp = kp;
-   _ki = ki;
-   _kd = kd;
- }
- 
+void PIDController::reset() {
+    integral_ = previousError_ = error_ = dt_ = 0;
+    hasPrevious_ = false;
+}
+
+void PIDController::setOutputLimits(float minimum, float maximum) {
+    minimum_ = minimum;
+    maximum_ = maximum;
+    // Integral is stored in output units, including ki.
+    integral_ = std::max(minimum_, std::min(maximum_, integral_));
+}
+
+float PIDController::compute(float currentValue, float setpoint, float dt) {
+    if (!std::isfinite(currentValue) || !std::isfinite(setpoint) ||
+        !std::isfinite(dt) || dt <= 0 || !std::isfinite(kp_) ||
+        !std::isfinite(ki_) || !std::isfinite(kd_) ||
+        !std::isfinite(minimum_) || !std::isfinite(maximum_) || minimum_ > maximum_) {
+        reset();
+        return 0;
+    }
+    dt_ = dt;
+    error_ = setpoint - currentValue;
+    const float p = kp_ * error_;
+    const float d = hasPrevious_ ? kd_ * (error_ - previousError_) / dt : 0;
+    const float increment = ki_ * error_ * dt;
+    const float candidate = integral_ + increment;
+    const float proposed = p + candidate + d;
+    // Integrate within actuator limits or while unwinding saturation.
+    if ((proposed >= minimum_ && proposed <= maximum_) ||
+        (proposed > maximum_ && increment < 0) ||
+        (proposed < minimum_ && increment > 0)) {
+        integral_ = std::max(minimum_, std::min(maximum_, candidate));
+    }
+    previousError_ = error_;
+    hasPrevious_ = true;
+    return std::max(minimum_, std::min(maximum_, p + integral_ + d));
+}
+
+void PIDController::setGains(float kp, float ki, float kd) {
+    kp_ = kp;
+    ki_ = ki;
+    kd_ = kd;
+    reset();
+}

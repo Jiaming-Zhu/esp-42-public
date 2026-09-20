@@ -25,6 +25,10 @@ public:
      */
     void setSpeed(float speed);
 
+    // Signed percentage (-100..100) in Unipolar mode; zero means stopped.
+    // setSpeed() remains a magnitude-only interface for existing callers.
+    void setSignedSpeed(float speed);
+
     /**
      * get current motor speed (0~100)
      */

@@ -1,0 +1,128 @@
+[
+  {
+    "name": "left",
+    "raw": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "sensors": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "position": 0,
+    "detected": true
+  },
+  {
+    "name": "center",
+    "raw": [
+      0,
+      0,
+      1,
+      0.4,
+      0,
+      0
+    ],
+    "sensors": [
+      0,
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    "position": 2.5,
+    "detected": true
+  },
+  {
+    "name": "right",
+    "raw": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "sensors": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "position": 5,
+    "detected": true
+  },
+  {
+    "name": "calibration",
+    "raw": [
+      0,
+      0,
+      0,
+      0.2,
+      0,
+      0
+    ],
+    "sensors": [
+      0,
+      0,
+      0,
+      0.5,
+      0,
+      0
+    ],
+    "position": 3,
+    "detected": true
+  },
+  {
+    "name": "threshold",
+    "raw": [
+      0.3,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "sensors": [
+      0.3,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "position": 0,
+    "detected": true
+  },
+  {
+    "name": "lost",
+    "raw": [
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.05
+    ],
+    "sensors": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "position": 2.5,
+    "detected": false
+  }
+]

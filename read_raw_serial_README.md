@@ -37,14 +37,14 @@ pip install -r requirements.txt
 python read_raw_serial.py
 ```
 
-这将使用默认设置（COM1端口，9600波特率）连接到串口设备。
+这将使用默认设置（COM10端口，115200波特率）连接到串口设备。
 
 ### 命令行参数 (Command Line Arguments)
 
 可以使用以下命令行参数自定义脚本行为：
 
-- `--port COM3` - 指定要使用的串口（默认：COM1）
-- `--baud 115200` - 指定波特率（默认：9600）
+- `--port COM3` - 指定要使用的串口（默认：COM10）
+- `--baud 115200` - 指定波特率（默认：115200）
 - `--timeout 0.5` - 指定读取超时时间，单位为秒（默认：1）
 - `--log data.txt` - 将数据记录到指定文件
 - `--hex-only` - 仅显示十六进制格式，不显示字符串格式
@@ -122,9 +122,9 @@ python read_raw_serial.py --auto-reconnect
 ### 标准模式
 
 ```
-Attempting to open COM10 at 9600 baud...
+Attempting to open COM10 at 115200 baud...
 Serial port COM10 opened successfully with settings:
-  Baud: 9600, Data bits: 8, Parity: N, Stop bits: 1
+  Baud: 115200, Data bits: 8, Parity: N, Stop bits: 1
   Flow control: None, None
 Press Ctrl+C to stop
 ------------------------------------------------------------
@@ -135,9 +135,9 @@ Press Ctrl+C to stop
 ### 仅字符串模式（使用 --string-only）
 
 ```
-Attempting to open COM10 at 9600 baud...
+Attempting to open COM10 at 115200 baud...
 Serial port COM10 opened successfully with settings:
-  Baud: 9600, Data bits: 8, Parity: N, Stop bits: 1
+  Baud: 115200, Data bits: 8, Parity: N, Stop bits: 1
   Flow control: None, None
 Press Ctrl+C to stop
 ------------------------------------------------------------
@@ -147,9 +147,9 @@ Press Ctrl+C to stop
 ### 调试模式（使用 --debug --raw）
 
 ```
-Attempting to open COM10 at 9600 baud...
+Attempting to open COM10 at 115200 baud...
 Serial port COM10 opened successfully with settings:
-  Baud: 9600, Data bits: 8, Parity: N, Stop bits: 1
+  Baud: 115200, Data bits: 8, Parity: N, Stop bits: 1
   Flow control: None, None
 Press Ctrl+C to stop
 ------------------------------------------------------------

@@ -1,12 +1,13 @@
 #include "Motor.hpp"
+#include <cmath>
 
 Motor::Motor(DigitalOut &modePin, DigitalOut &directionPin, PwmOut &pwmOut, MotorMode mode)
-    : modePin_(modePin)
-    , directionPin_(directionPin)
-    , pwmOut_(pwmOut)
-    , mode_(mode)
+    : mode_(mode)
     , speed_(0.0f)
-    , forward_(true) {
+    , forward_(true)
+    , modePin_(modePin)
+    , directionPin_(directionPin)
+    , pwmOut_(pwmOut) {
     
     // Initialize PWM frequency (20kHz is typically good for motor control)
     pwmOut_.period_us(50);  // 20kHz = 1/50us
@@ -17,7 +18,7 @@ Motor::Motor(DigitalOut &modePin, DigitalOut &directionPin, PwmOut &pwmOut, Moto
 
 void Motor::setSpeed(float speed) {
     // Constrain speed to valid range (0-100)
-    if (speed < 0.0f) {
+    if (!std::isfinite(speed) || speed < 0.0f) {
         speed = 0.0f;
     } else if (speed > 100.0f) {
         speed = 100.0f;
@@ -25,6 +26,19 @@ void Motor::setSpeed(float speed) {
     
     speed_ = speed;
     updateHardware();
+}
+
+void Motor::setSignedSpeed(float speed) {
+    if (mode_ != Unipolar || !std::isfinite(speed)) {
+        setSpeed(0);
+        return;
+    }
+    if (speed != 0 && forward_ != (speed > 0)) {
+        // Remove drive before changing direction; retain the original PWM polarity.
+        setSpeed(0);
+        setDirection(speed > 0);
+    }
+    setSpeed(std::fabs(speed));
 }
 
 float Motor::getSpeed() const {

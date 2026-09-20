@@ -1,204 +1,82 @@
-# 红外传感器可视化 Web 应用 / IR Sensor Visualization Web App
+# ESP-42 传感器可视化
 
-这是一个用于可视化 STM32 微控制器红外传感器数据的 Web 应用。应用通过串口接收 STM32 发送的传感器数据，并以图形方式显示传感器读数和白线位置。
+纯 HTML / JavaScript Canvas 页面，提供中英文界面。无需 npm 安装或前端构建。
 
-This is a web application for visualizing infrared sensor data from an STM32 microcontroller. The application receives sensor data via serial port and displays the sensor readings and white line position graphically.
+## 启动
 
-![应用截图](https://via.placeholder.com/800x400?text=红外传感器可视化)
+在仓库根目录运行：
 
-## 功能特点 / Features
-
-- 通过 Web Serial API 与 STM32 微控制器通信
-- 可自定义串口和波特率设置
-- 实时可视化六个红外传感器的读数（柱状图）
-- 可视化白线位置（白色长方形）
-- 按照实际物理尺寸比例显示传感器和白线
-- 支持中英文双语界面，可随时切换
-
-## 使用说明 / Instructions
-
-### 系统要求 / System Requirements
-
-- 支持 Web Serial API 的浏览器（Chrome 或 Edge）
-- STM32 微控制器通过 USB 连接到计算机
-
-- Browser that supports Web Serial API (Chrome or Edge)
-- STM32 microcontroller connected to the computer via USB
-
-### 启动应用 / Launching the Application
-
-有两种方式启动应用：
-
-#### 方式一：使用启动脚本（推荐）/ Method 1: Using Launch Script (Recommended)
-
-1. 将 STM32 微控制器连接到计算机
-2. 确保 STM32 运行正确的固件（发送传感器数据）
-3. 双击 `launch_app.bat` 文件，应用将在 Chrome 或 Edge 浏览器中自动打开
-
-1. Connect the STM32 microcontroller to the computer
-2. Ensure the STM32 is running the correct firmware (sending sensor data)
-3. Double-click the `launch_app.bat` file, the application will automatically open in Chrome or Edge browser
-
-#### 方式二：手动打开 / Method 2: Manual Opening
-
-1. 将 STM32 微控制器连接到计算机
-2. 确保 STM32 运行正确的固件（发送传感器数据）
-3. 使用 Chrome 或 Edge 浏览器手动打开 `index.html` 文件
-
-1. Connect the STM32 microcontroller to the computer
-2. Ensure the STM32 is running the correct firmware (sending sensor data)
-3. Manually open the `index.html` file using Chrome or Edge browser
-
-### 连接到 STM32 / Connecting to STM32
-
-1. 点击"刷新端口"按钮获取可用的串口列表
-2. 从下拉菜单中选择 STM32 所连接的 COM 端口
-3. 设置正确的波特率（默认为 9600）
-4. 点击"连接"按钮建立连接
-
-1. Click the "Refresh Ports" button to get a list of available serial ports
-2. Select the COM port connected to the STM32 from the dropdown menu
-3. Set the correct baud rate (default is 9600)
-4. Click the "Connect" button to establish the connection
-
-### 断开连接 / Disconnecting
-
-- 点击"断开连接"按钮断开与 STM32 的连接
-
-- Click the "Disconnect" button to disconnect from the STM32
-
-### 切换语言 / Switching Language
-
-- 点击界面右上角的语言切换按钮（"English"/"中文"）可以在中英文界面之间切换
-
-- Click the language toggle button in the top-right corner of the interface ("English"/"中文") to switch between Chinese and English interfaces
-
-## 数据格式 / Data Format
-
-STM32 应以以下格式通过串口发送数据：
-
-The STM32 should send data via serial port in the following format:
-
-```
-0:0.xx 1:0.xx 2:0.xx 3:0.xx 4:0.xx 5:0.xx Line:0.xx
+```powershell
+python -m http.server 8000 --bind 127.0.0.1 --directory webApp
 ```
 
-其中：
-- `0:0.xx` 到 `5:0.xx` 是六个传感器的读数（范围 0.00 到 1.00）
-- `Line:0.xx` 是计算得到的白线位置
+- [演示页](http://localhost:8000/demo.html)：无需硬件。位置滑块生成理想传感器读数，传感器滑块用于手动观察；显示的位置由读数计算。
+- [串口页](http://localhost:8000/index.html)：用支持 Web Serial 的桌面 Chrome / Edge 连接硬件。
 
-Where:
-- `0:0.xx` to `5:0.xx` are the readings of the six sensors (range 0.00 to 1.00)
-- `Line:0.xx` is the calculated white line position
+推荐通过 localhost 运行。浏览器的端口授权、波特率和读写流行为可参考 [Chrome Web Serial 文档](https://developer.chrome.com/docs/capabilities/serial)。
 
-## 技术实现 / Technical Implementation
+Windows 的 `launch_app.bat` / `launch_demo.bat` 保留为直接打开本地文件的快捷方式；遇到浏览器限制时使用上面的本地服务。
 
-- HTML5 Canvas 用于图形可视化
-- Web Serial API 用于串口通信
-- 纯 JavaScript 实现，无需外部依赖
-- 国际化支持（中英文）
+## 连接硬件
 
-- HTML5 Canvas for graphical visualization
-- Web Serial API for serial communication
-- Pure JavaScript implementation, no external dependencies
-- Internationalization support (Chinese and English)
+1. 固件进入 STATE2（循迹）或 STATE3（停机观察传感器），这两个模式输出传感器帧。
+2. 选择已经授权的端口；选择“选择新端口…”后点击“连接”，会弹出浏览器授权窗口。
+3. USB 波特率使用 **115200**。蓝牙的 9600 是命令通道，没有传感器遥测。
+4. 点击“断开连接”释放端口。拔出设备或读取失败也会清理连接状态。
+5. STATE1 输出速度日志；STATE4 不输出传感器帧。日志不会覆盖传感器测量值。页面只显示最后收到的有效帧，没有独立的遥测超时提示。
 
-## 物理参数 / Physical Parameters
+切换到不输出传感器帧的模式后，最后一帧会保持显示；断开连接时清空。没有数据时显示 `--`，丢线时显示“未检测到线”。
 
-- 传感器尺寸：10.2mm × 5.8mm
-- 传感器间距：10mm（1cm）
-- 白线宽度：17mm（±3mm）
+## 遥测协议
 
-- Sensor dimensions: 10.2mm × 5.8mm
-- Sensor spacing: 10mm (1cm)
-- White line width: 17mm (±3mm)
+每帧是一行 ASCII 文本，以 LF 结束，也接受 CRLF：
 
-## 文件结构 / File Structure
-
-- `index.html` - 主 HTML 文件 / Main HTML file
-- `demo.html` - 演示页面 / Demo page
-- `css/styles.css` - 样式表 / Stylesheet
-- `js/app.js` - 主应用逻辑 / Main application logic
-- `js/serial.js` - 串口通信模块 / Serial communication module
-- `js/visualization.js` - 可视化模块 / Visualization module
-- `js/i18n.js` - 国际化模块 / Internationalization module
-- `test_serial_data.py` - 随机数据测试脚本 / Random data test script
-- `test_moving_line.py` - 移动白线模拟测试脚本 / Moving white line simulation script
-- `launch_app.bat` - 应用启动脚本 / Application launch script
-- `launch_demo.bat` - 演示启动脚本 / Demo launch script
-
-## 测试方法 / Testing Methods
-
-为了方便测试，项目提供了多种测试方法：
-
-To facilitate testing, the project provides multiple testing methods:
-
-### 演示模式（无需硬件）/ Demo Mode (No Hardware Required)
-
-项目包含一个演示页面，可以在没有实际 STM32 硬件的情况下测试可视化效果：
-
-The project includes a demo page that allows you to test the visualization without actual STM32 hardware:
-
-1. 双击 `launch_demo.bat` 文件启动演示页面
-2. 使用滑块手动调整传感器读数和白线位置
-3. 点击"开始动画"按钮查看白线移动的动画效果
-
-1. Double-click the `launch_demo.bat` file to start the demo page
-2. Use the sliders to manually adjust sensor readings and white line position
-3. Click the "Start Animation" button to see the animation of the moving white line
-
-演示页面提供以下功能：
-- 手动调整每个传感器的读数值
-- 手动调整白线位置
-- 自动动画模式，模拟白线在传感器阵列上移动
-- 实时更新可视化效果
-- 支持中英文界面切换
-
-The demo page provides the following features:
-- Manual adjustment of each sensor's reading value
-- Manual adjustment of white line position
-- Automatic animation mode, simulating a white line moving across the sensor array
-- Real-time visualization updates
-- Support for switching between Chinese and English interfaces
-
-### Python 测试脚本
-
-项目还包含两个 Python 测试脚本，用于通过串口发送模拟数据：
-
-### 随机数据测试脚本 (test_serial_data.py)
-
-这个脚本生成随机的传感器数据并通过串口发送，用于测试应用的基本功能。
-
-使用方法：
-```bash
-# 安装依赖
-pip install pyserial
-
-# 运行脚本（默认使用 COM1 端口和 9600 波特率）
-python test_serial_data.py
-
-# 指定端口和波特率
-python test_serial_data.py --port COM3 --baud 115200
+```text
+0:0.00 1:0.00 2:1.00 3:1.00 4:0.00 5:0.00 Line:2.50 Detected:1
 ```
 
-### 移动白线模拟脚本 (test_moving_line.py)
+| 字段 | 定义 |
+| --- | --- |
+| `0` 至 `5` | 六个标定、阈值处理后的传感器值，每项在 0–1 之间 |
+| `Line` | 位置在 0–5 之间：0 是最左传感器，5 是最右，2.5 是中心 |
+| `Detected` | 1 表示存在非零有效读数；0 表示丢线 |
 
-这个脚本模拟一条白线在传感器阵列上左右移动，生成更真实的传感器数据。
+计算顺序：
 
-使用方法：
-```bash
-# 安装依赖
-pip install pyserial
+1. 原始 ADC 值乘以增益 `[1, 1, 1, 2.5, 1, 1]`，限制上限为 1；
+2. 低于 0.3 的值置零；
+3. `position = sum(index * value) / sum(value)`；
+4. 总和为零时输出 `Line:2.50 Detected:0`。2.50 只是占位值，页面隐藏白线。
 
-# 运行脚本（默认使用 COM1 端口和 9600 波特率）
-python test_moving_line.py
+页面要求八个字段齐全且不重复，拒绝非数值、越界和检测标志与读数矛盾的帧。半帧会等待后续数据；超过 512 字符的整行被丢弃。普通调试日志不更新画面。
 
-# 指定端口、波特率和循环时间
-python test_moving_line.py --port COM3 --baud 115200 --cycle-time 5.0
+**协议升级需要配套使用本仓库当前固件和网页。** 旧固件使用负数位置且没有 `Detected` 字段，当前解析器不会兼容解释旧帧，避免把旧坐标悄悄画错。原网页快照见根目录 `webApp.7z`。
+
+## 模拟数据
+
+仅输出文本，不需要 pyserial：
+
+```powershell
+python webApp/test_moving_line.py
+python webApp/test_serial_data.py
 ```
 
-参数说明：
-- `--port`: 串口名称（默认：COM1）
-- `--baud`: 波特率（默认：9600）
-- `--interval`: 数据发送间隔，单位秒（默认：0.1）
-- `--cycle-time`: 完成一个完整移动循环的时间，单位秒（默认：10.0）
+需要经串口发送时先安装根目录 `requirements.txt`，再指定端口：
+
+```powershell
+python webApp/test_moving_line.py --port COM10 --baud 115200 --cycle-time 5
+```
+
+发送程序与网页应连接串口对的两端，例如发送端 COM10、接收端 COM11，或通过两只相连的串口适配器。两个程序不能占用同一个 COM 端口。没有串口对时，直接使用演示页。
+
+模拟器调用 `telemetry.py`；移动线模拟先生成理想标定读数，再反算原始值，避免把第 4 路增益施加两遍。网页演示的传感器滑块表示标定后的值。
+
+## 验证与范围
+
+```powershell
+python tests/run_tests.py
+```
+
+从仓库根目录运行。共享样本会经过实际 C++ 格式化函数、Python 算法和 JavaScript 解析器；测试包含绘图坐标、分包、无效帧、断连和端口选择。
+
+原车已拆除，当前修改没有硬件连接测试。页面用于观察，不提供远程 PID 调参或电机控制。历史截图与视频不代表修改后的实车效果。

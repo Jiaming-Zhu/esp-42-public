@@ -10,7 +10,7 @@ Usage:
 2. Run the script: python read_raw_serial.py
 3. Optional arguments:
    --port COM3      Specify COM port
-   --baud 9600      Specify baud rate
+   --baud 115200      Specify baud rate
    --timeout 1      Specify read timeout in seconds
    --log file.txt   Log data to specified file
    --hex-only       Display only hexadecimal format
@@ -32,7 +32,7 @@ def main():
     # Parse command line arguments
     parser = argparse.ArgumentParser(description='STM32 Raw Serial Data Reader')
     parser.add_argument('--port', type=str, default='COM10', help='Serial port to use (default: COM10)')
-    parser.add_argument('--baud', type=int, default=9600, help='Baud rate (default: 9600)')
+    parser.add_argument('--baud', type=int, default=115200, help='Baud rate (default: 115200)')
     parser.add_argument('--timeout', type=float, default=1, help='Read timeout in seconds (default: 1)')
     parser.add_argument('--log', type=str, help='Log data to specified file')
     parser.add_argument('--hex-only', action='store_true', help='Display only hexadecimal format')

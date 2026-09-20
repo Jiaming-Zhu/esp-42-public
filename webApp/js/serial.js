@@ -1,221 +1,133 @@
 /**
- * Serial Communication Module
- * 
- * Handles communication with the STM32 microcontroller via Web Serial API
+ * USB telemetry reader. See ../README.md for the complete frame contract.
+ * Lines without all fields (including Detected) never update measurements.
  */
-
 class SerialCommunication {
     constructor() {
         this.port = null;
         this.reader = null;
+        this.readTask = null;
+        this.connecting = false;
         this.readingData = false;
         this.onDataReceived = null;
+        this.onConnectionChange = null;
+        this.onError = null;
         this.decoder = new TextDecoder();
         this.buffer = '';
+        this.droppingLine = false;
+        this.maxLineLength = 512;
     }
 
-    /**
-     * Check if Web Serial API is supported by the browser
-     * @returns {boolean} True if supported, false otherwise
-     */
-    isSupported() {
-        return 'serial' in navigator;
-    }
+    isSupported() { return 'serial' in navigator; }
 
-    /**
-     * Get a list of available serial ports
-     * @returns {Promise<Array>} Array of available ports
-     */
     async listPorts() {
-        if (!this.isSupported()) {
-            throw new Error('Web Serial API is not supported in this browser');
-        }
-        
-        // Get all serial ports the user has previously granted access to
-        const ports = await navigator.serial.getPorts();
-        return ports;
+        if (!this.isSupported()) throw new Error('Web Serial API is not supported');
+        return navigator.serial.getPorts();
     }
 
-    /**
-     * Request access to a serial port
-     * @returns {Promise<SerialPort>} The selected serial port
-     */
     async requestPort() {
-        if (!this.isSupported()) {
-            throw new Error('Web Serial API is not supported in this browser');
-        }
-        
-        try {
-            // Show a port picker and request access to a port
-            const port = await navigator.serial.requestPort();
-            return port;
-        } catch (error) {
-            console.error('Error requesting serial port:', error);
-            throw error;
-        }
+        if (!this.isSupported()) throw new Error('Web Serial API is not supported');
+        return navigator.serial.requestPort();
     }
 
-    /**
-     * Connect to a serial port with the specified baud rate
-     * @param {SerialPort} port - The serial port to connect to
-     * @param {number} baudRate - The baud rate to use
-     * @returns {Promise<void>}
-     */
     async connect(port, baudRate) {
+        if (this.port || this.connecting) throw new Error('A connection is already active');
+        this.connecting = true;
         try {
+            await port.open({ baudRate });
             this.port = port;
-            
-            // Open the port with the specified baud rate
-            await this.port.open({ baudRate });
-            
-            console.log(`Connected to serial port at ${baudRate} baud`);
-            
-            // Start reading data
-            this.startReading();
-            
-            return true;
+            this.decoder = new TextDecoder();
+            this.buffer = '';
+            this.droppingLine = false;
+            if (!port.readable) throw new Error('Serial port is not readable');
+            this.reader = port.readable.getReader();
+            this.readingData = true;
+            if (this.onConnectionChange) this.onConnectionChange(true);
+            this.readTask = this.startReading(port, this.reader);
         } catch (error) {
-            console.error('Error connecting to serial port:', error);
+            if (this.port) {
+                try { await port.close(); } catch (_) { /* Already disconnected. */ }
+            }
             this.port = null;
             throw error;
+        } finally {
+            this.connecting = false;
         }
     }
 
-    /**
-     * Start reading data from the serial port
-     */
-    async startReading() {
-        if (!this.port || !this.port.readable) {
-            console.error('Cannot start reading: port is not open or not readable');
-            return;
-        }
-        
-        this.readingData = true;
-        
-        // Create a reader from the port's readable stream
-        this.reader = this.port.readable.getReader();
-        
+    async startReading(port, reader) {
         try {
             while (this.readingData) {
-                const { value, done } = await this.reader.read();
-                
-                if (done) {
-                    // The stream has been canceled
-                    break;
-                }
-                
-                // Decode the received data
-                const decodedData = this.decoder.decode(value);
-                this.processData(decodedData);
+                const { value, done } = await reader.read();
+                if (done) break;
+                this.processData(this.decoder.decode(value, { stream: true }));
             }
         } catch (error) {
-            console.error('Error reading from serial port:', error);
+            if (this.readingData && this.onError) this.onError(error);
         } finally {
-            // Release the reader
-            this.reader.releaseLock();
-            this.reader = null;
-        }
-    }
-
-    /**
-     * Process the received data
-     * @param {string} data - The received data
-     */
-    processData(data) {
-        // Add the new data to the buffer
-        this.buffer += data;
-        
-        // Look for complete lines in the buffer
-        const lines = this.buffer.split('\n');
-        
-        // If we have at least one complete line (ending with a newline)
-        if (lines.length > 1) {
-            // Process all complete lines except the last one (which might be incomplete)
-            for (let i = 0; i < lines.length - 1; i++) {
-                const line = lines[i].trim();
-                if (line) {
-                    this.parseLine(line);
-                }
-            }
-            
-            // Keep the last (potentially incomplete) line in the buffer
-            this.buffer = lines[lines.length - 1];
-        }
-    }
-
-    /**
-     * Parse a line of data from the STM32
-     * @param {string} line - The line to parse
-     */
-    parseLine(line) {
-        try {
-            // Expected format: 0:0.xx 1:0.xx 2:0.xx 3:0.xx 4:0.xx 5:0.xx Line:0.xx
-            const sensorData = {
-                sensors: [0, 0, 0, 0, 0, 0],
-                linePosition: 0
-            };
-            
-            // Split the line by spaces
-            const parts = line.split(' ');
-            
-            // Parse each part
-            for (const part of parts) {
-                if (part.startsWith('Line:')) {
-                    // Parse line position
-                    sensorData.linePosition = parseFloat(part.substring(5));
-                } else {
-                    // Parse sensor reading (format: index:value)
-                    const [indexStr, valueStr] = part.split(':');
-                    const index = parseInt(indexStr);
-                    const value = parseFloat(valueStr);
-                    
-                    if (!isNaN(index) && !isNaN(value) && index >= 0 && index < 6) {
-                        sensorData.sensors[index] = value;
-                    }
-                }
-            }
-            
-            // Call the callback with the parsed data
-            if (this.onDataReceived) {
-                this.onDataReceived(sensorData);
-            }
-        } catch (error) {
-            console.error('Error parsing data line:', error, line);
-        }
-    }
-
-    /**
-     * Disconnect from the serial port
-     * @returns {Promise<void>}
-     */
-    async disconnect() {
-        if (!this.port) {
-            console.warn('Cannot disconnect: no port is connected');
-            return;
-        }
-        
-        try {
-            // Stop reading
             this.readingData = false;
-            
-            if (this.reader) {
-                await this.reader.cancel();
-            }
-            
-            // Close the port
-            await this.port.close();
-            console.log('Disconnected from serial port');
-            
+            reader.releaseLock();
+            this.reader = null;
+            try { await port.close(); } catch (_) { /* Device may have been unplugged. */ }
             this.port = null;
             this.buffer = '';
-            
-            return true;
-        } catch (error) {
-            console.error('Error disconnecting from serial port:', error);
-            throw error;
+            this.droppingLine = false;
+            if (this.onConnectionChange) this.onConnectionChange(false);
         }
+    }
+
+    processData(data) {
+        // Discard an overlong line through its newline; never parse a truncated tail.
+        for (const character of data) {
+            if (character === '\n') {
+                if (!this.droppingLine && this.buffer.trim()) this.parseLine(this.buffer.trim());
+                this.buffer = '';
+                this.droppingLine = false;
+            } else if (!this.droppingLine) {
+                if (this.buffer.length >= this.maxLineLength) {
+                    this.buffer = '';
+                    this.droppingLine = true;
+                } else {
+                    this.buffer += character;
+                }
+            }
+        }
+    }
+
+    parseLine(line) {
+        const fields = new Map();
+        for (const part of line.split(/\s+/)) {
+            const match = /^([0-5]|Line|Detected):([0-9]+(?:\.[0-9]+)?)$/.exec(part);
+            if (!match || fields.has(match[1])) return false;
+            fields.set(match[1], Number(match[2]));
+        }
+        if (fields.size !== 8) return false;
+        const sensors = Array.from({ length: 6 }, (_, i) => fields.get(String(i)));
+        const position = fields.get('Line');
+        const detected = fields.get('Detected');
+        if (sensors.some(value => !Number.isFinite(value) || value < 0 || value > 1) ||
+            !Number.isFinite(position) || position < 0 || position > 5 ||
+            (detected !== 0 && detected !== 1) ||
+            Boolean(detected) !== sensors.some(value => value > 0)) return false;
+
+        if (this.onDataReceived) {
+            this.onDataReceived({
+                sensors,
+                linePosition: position,
+                lineDetected: Boolean(detected)
+            });
+        }
+        return true;
+    }
+
+    async disconnect() {
+        this.readingData = false;
+        if (this.reader) {
+            try { await this.reader.cancel(); } catch (_) { /* Read loop owns cleanup. */ }
+        }
+        if (this.readTask) await this.readTask;
+        this.readTask = null;
     }
 }
 
-// Create a global instance of the SerialCommunication class
 const serialCommunication = new SerialCommunication();
